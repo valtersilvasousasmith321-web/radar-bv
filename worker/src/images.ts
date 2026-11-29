@@ -328,20 +328,18 @@ export async function obterImagemParaMateria(
 ): Promise<ResultadoImagem> {
   const textoParaCasar = [palavraChave, materia.titulo, materia.subtitulo, ...materia.tags].filter(Boolean).join(" ");
 
-  // Flagrado na auditoria de 21/11/2026: o Banco de Imagens Próprias (fotos
-  // reais de Boa Vista/Roraima) casava pela TAG batendo em qualquer parte do
-  // texto, sem checar editoria — então uma notícia de "brasil_mundo" que
-  // mencionasse "prefeito" ou "prefeitura" (termo genérico, comum em notícia
-  // de qualquer cidade do Brasil) podia sair ilustrada com a foto real da
-  // Prefeitura de Boa Vista, dando a entender que o fato aconteceu aqui.
-  // Editoria "brasil_mundo" é, por definição, sobre lugar que NÃO é
-  // Roraima — nunca pode usar uma foto real local. Essa exclusão continua
-  // valendo mesmo com o Verificador de Imagem abaixo (defesa em camadas:
-  // uma regra fixa que nunca depende de IA estar disponível).
-  if (editoria !== "brasil_mundo") {
-    const viaBancoProprio = await buscarImagemBancoProprio(textoParaCasar, editoria, materia);
-    if (viaBancoProprio) return viaBancoProprio;
-  }
+  // Banco de Imagens Próprias DESATIVADO a pedido do Valter (29/11/2026):
+  // depois de vários casos de foto real de Boa Vista/Roraima saindo em
+  // matéria errada (classificação de editoria falhando antes da foto ser
+  // escolhida), ele pediu pra parar de usar essas fotos nas notícias. As
+  // fotos continuam cadastradas no banco (não foram apagadas) e a função
+  // buscarImagemBancoProprio abaixo continua existindo — é só não chamar
+  // mais. Pra reativar no futuro, basta descomentar o bloco abaixo.
+  //
+  // if (editoria !== "brasil_mundo") {
+  //   const viaBancoProprio = await buscarImagemBancoProprio(textoParaCasar, editoria, materia);
+  //   if (viaBancoProprio) return viaBancoProprio;
+  // }
 
   const viaBancoLivre = await buscarMelhorCandidatoLivre(palavraChave, textoParaCasar);
   if (viaBancoLivre) return viaBancoLivre;
