@@ -1,0 +1,10 @@
+{
+  "name": "radar-bv",
+  "private": true,
+  "description": "Atalhos pra rodar, da RAIZ do projeto, os scripts avulsos de correção que vivem em worker/ — sem precisar lembrar de entrar na pasta worker primeiro (erro recorrente: 'Missing script' quando rodado da raiz).",
+  "scripts": {
+    "corrigir-geografia": "npm --prefix worker run corrigir-geografia",
+    "trocar-fotos-proprias": "npm --prefix worker run trocar-fotos-proprias",
+    "corrigir-atualidade": "npm --prefix worker run corrigir-atualidade"
+  }
+}
