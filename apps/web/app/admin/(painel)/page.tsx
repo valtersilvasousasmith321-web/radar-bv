@@ -8,14 +8,47 @@ const COR_NIVEL: Record<string, string> = {
   critico: "text-red-700 font-bold",
 };
 
+const ESTILO_SAUDE: Record<string, { faixa: string; selo: string; texto: string; rotulo: string }> = {
+  ativo: { faixa: "bg-emerald-50 border-emerald-300", selo: "bg-emerald-500", texto: "text-emerald-800", rotulo: "ATIVO" },
+  atencao: { faixa: "bg-amber-50 border-amber-300", selo: "bg-amber-500", texto: "text-amber-800", rotulo: "ATENÇÃO" },
+  parado: { faixa: "bg-red-50 border-red-300", selo: "bg-red-600", texto: "text-red-800", rotulo: "PARADO" },
+};
+
+function formatarDataHora(iso: string | null): string {
+  if (!iso) return "nunca";
+  return new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Boa_Vista" });
+}
+
 export default async function PaginaDashboard() {
   const resumo = await obterResumoDashboard();
+  const estiloSaude = ESTILO_SAUDE[resumo.saude.status];
 
   return (
     <div className="flex flex-col gap-8">
       <div>
         <h1 className="font-display text-2xl font-bold text-navy">Dashboard</h1>
         <p className="text-sm text-slate-500 mt-1">Visão geral da redação automatizada.</p>
+      </div>
+
+      <div className={`rounded-xl border p-5 ${estiloSaude.faixa}`}>
+        <div className="flex items-center gap-3">
+          <span className={`inline-block w-3 h-3 rounded-full ${estiloSaude.selo}`} />
+          <span className={`font-display text-lg font-bold ${estiloSaude.texto}`}>
+            Worker {estiloSaude.rotulo}
+          </span>
+          {resumo.saude.minutosDesdeUltimaPulsacao !== null && (
+            <span className="text-xs text-slate-500">
+              última pulsação há {resumo.saude.minutosDesdeUltimaPulsacao} min ({formatarDataHora(resumo.saude.ultimaPulsacaoEm)})
+            </span>
+          )}
+        </div>
+        <p className={`text-sm mt-2 ${estiloSaude.texto}`}>{resumo.saude.motivo}</p>
+        <div className="flex gap-5 mt-3 text-xs text-slate-500">
+          <span>Notícias nas últimas 24h: <strong className="text-slate-700">{resumo.saude.noticiasUltimas24h}</strong></span>
+          <span>Nas últimas 48h: <strong className="text-slate-700">{resumo.saude.noticiasUltimas48h}</strong></span>
+          <span>Erros/críticos (24h): <strong className="text-slate-700">{resumo.saude.errosUltimas24h}</strong></span>
+          <span>Último pulso jornalístico: <strong className="text-slate-700">{formatarDataHora(resumo.saude.ultimoPulsoJornalisticoEm)}</strong></span>
+        </div>
       </div>
 
       <div className="grid grid-cols-5 gap-5">
@@ -75,6 +108,7 @@ export default async function PaginaDashboard() {
             <ul className="flex flex-col gap-2 max-h-72 overflow-y-auto">
               {resumo.logsRecentes.map((log: any) => (
                 <li key={log.id} className="text-xs border-b border-slate-100 pb-2 last:border-0">
+                  <span className="text-slate-400">{formatarDataHora(log.criado_em)}</span>{" "}
                   <span className={COR_NIVEL[log.nivel] ?? "text-slate-500"}>[{log.origem}]</span>{" "}
                   <span className="text-slate-600">{log.mensagem}</span>
                 </li>

@@ -11,6 +11,21 @@ import { gerarRelatorioDesempenho } from "./ai/analista.js";
 import { tentarAdquirirTrava, liberarTrava, verificarTravasPresas } from "./vigia.js";
 
 /**
+ * Pulsação (heartbeat) — item novo, 30/11/2026, respondendo ao pedido do
+ * Valter de ter "uma coisa que se entenda" em vez de ficar adivinhando por
+ * print. Antes disso, o único sinal de "o worker tá vivo" no banco era o log
+ * "Iniciando pulso jornalístico", que só dispara a cada 45 min-1h30 (e pode
+ * ficar horas sem disparar de madrugada) — gap grande demais pra um painel
+ * de saúde confiável. Esta função grava um log leve e previsível a cada 10
+ * minutos, sem depender de nenhuma outra etapa do pipeline funcionar. Se
+ * esse log parar de aparecer, o worker (processo Node/pm2) morreu ou travou
+ * — não é "a IA não achou notícia", é "o processo não tá rodando".
+ */
+async function registrarPulsacao(): Promise<void> {
+  await log("info", "heartbeat", "Worker ativo", { versao: process.env.VERSAO_WORKER ?? null });
+}
+
+/**
  * Trava de execução única (mutex monitorado pelo Vigia — item 13). Evita
  * que dois pulsos jornalísticos corram ao mesmo tempo — cenário que, sem
  * essa trava, acontecia por um bug real encontrado na auditoria: dois cron
@@ -141,6 +156,12 @@ export function iniciarCronDinamico(): void {
   // Fila de Gotejamento: verifica a cada 1 minuto se há notícia agendada
   // para publicar agora. Operação leve, sem custo de IA.
   cron.schedule("* * * * *", () => publicarNoticiasAgendadas(), { timezone: TZ });
+
+  // Pulsação (heartbeat — item novo, 30/11/2026): a cada 10 minutos, grava
+  // um log simples pra dar ao Painel do Administrador um sinal confiável e
+  // frequente de "o worker tá rodando", independente de ter saído notícia
+  // ou não. Ver doc da função pra detalhe do porquê.
+  cron.schedule("*/10 * * * *", () => registrarPulsacao(), { timezone: TZ });
 
   // Resumo diário (Fase 3 — Automação WhatsApp): 1x por dia, às 08h00,
   // consolida as notícias das últimas 24h num único disparo pros destinos
