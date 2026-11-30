@@ -10,7 +10,8 @@
     "start": "node dist/index.js",
     "test": "vitest run",
     "corrigir-geografia": "tsx src/scripts/corrigirGeografiaRetroativa.ts",
-    "trocar-fotos-proprias": "tsx src/scripts/trocarFotosBancoProprio.ts"
+    "trocar-fotos-proprias": "tsx src/scripts/trocarFotosBancoProprio.ts",
+    "corrigir-atualidade": "tsx src/scripts/corrigirAtualidadeRetroativa.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.27.3",
