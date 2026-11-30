@@ -136,6 +136,7 @@ create table if not exists noticias (
   fonte_url_original  text not null,
   fonte_credito       text,                        -- nome exibido da fonte original (ou "X e Y" quando curadoria multi-fonte)
   fontes_cruzadas     jsonb,                       -- Curadoria Multi-Fonte (22/11/2026): [{nome, url}] de TODAS as fontes cruzadas, ou null quando a matéria veio de 1 fonte só
+  fonte_publicado_em  timestamptz,                 -- Trava de Atualidade (30/11/2026): data que a FONTE publicou (ex: pubDate do RSS); null quando a fonte não informa
   origem_ia           origem_ia not null default 'claude',
   status              status_noticia not null default 'rascunho',
   destaque            boolean not null default false,

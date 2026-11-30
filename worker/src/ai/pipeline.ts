@@ -43,6 +43,17 @@ export interface ResultadoPipeline {
    * Silêncio de cada URL do grupo e gravar o registro completo no banco.
    */
   fontesCruzadas?: FonteCruzada[];
+  /**
+   * Trava de Atualidade (item novo, 30/11/2026 — flagrado por Valter: "ela
+   * pega a notícia de 2, 3 dias atrás e bota como foi de hoje"). Data que a
+   * FONTE original publicou o conteúdo (quando ela informa, ex: <pubDate>
+   * de RSS) — repassada até o queue.ts pra gravar em `noticias.fonte_
+   * publicado_em`, dando rastreabilidade de quando o fato realmente
+   * aconteceu/foi publicado, distinto de `criado_em` (quando o Radar BV
+   * processou) e `data_publicacao` (quando o Radar BV exibiu no site).
+   * null quando a fonte não informa data (ex: a maioria das fontes HTML).
+   */
+  fontePublicadoEm: string | null;
 }
 
 /** "X", "X e Y" ou "X, Y e Z" — junta nomes de fonte pro crédito público multi-fonte. */
@@ -787,6 +798,7 @@ export async function processarItem(item: ItemBruto): Promise<ResultadoPipeline 
     fonteCreditoPublico: calcularCreditoPublico(resultado.materia.fontePrimaria, [
       { nome: item.fonteNome, creditarPublicamente: item.creditarPublicamente },
     ]),
+    fontePublicadoEm: item.publicadoEm ?? null,
   };
 }
 
@@ -841,6 +853,7 @@ export async function processarItemMultiFonte(
         { nome: item.fonteNome, creditarPublicamente: item.creditarPublicamente },
       ]),
       fontesCruzadas: [{ fonteId: item.fonteId, url: item.url, nome: item.fonteNome, hash: item.hash }],
+      fontePublicadoEm: item.publicadoEm ?? null,
     };
   }
 
@@ -877,5 +890,6 @@ export async function processarItemMultiFonte(
       apuracoes.map((a) => ({ nome: a.item.fonteNome, creditarPublicamente: a.item.creditarPublicamente }))
     ),
     fontesCruzadas: apuracoes.map((a) => ({ fonteId: a.item.fonteId, url: a.item.url, nome: a.item.fonteNome, hash: a.item.hash })),
+    fontePublicadoEm: principal.item.publicadoEm ?? null,
   };
 }

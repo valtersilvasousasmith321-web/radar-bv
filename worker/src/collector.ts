@@ -82,6 +82,32 @@ export async function marcarComoProcessada(
   }
 }
 
+/**
+ * Trava de Atualidade (item novo, 30/11/2026 — flagrado por Valter: "ela
+ * pega a notícia de 2, 3 dias atrás e bota como foi de hoje... tem que ser
+ * tudo de hoje, de ontem, de amanhã"). Antes disso, `item.publicadoEm`
+ * (capturado do <pubDate> do RSS) era coletado mas NUNCA verificado em
+ * lugar nenhum — um item de dias atrás passava pela Trava de Silêncio
+ * (que só olha "já vi essa URL?", não "isso é recente?") e seguia pro
+ * pipeline de IA normalmente, saindo publicado como se fosse notícia do
+ * dia. Isso fica pior exatamente depois de uma parada longa do worker (ver
+ * Saúde do Sistema): o feed acumula itens de vários dias que nunca tinham
+ * sido vistos, e todos são "inéditos" de verdade — só que velhos.
+ *
+ * Limite de 60h (2,5 dias) em vez de 48h exatas: dá uma folga pra fuso
+ * horário/relógio do servidor de origem não gerar falso positivo em cima
+ * de uma notícia de ontem à noite.
+ */
+const LIMITE_IDADE_HORAS = 60;
+
+function estaDesatualizado(publicadoEm: string | undefined): boolean {
+  if (!publicadoEm) return false; // sem data informada pela fonte: não dá pra julgar, deixa passar
+  const data = new Date(publicadoEm);
+  if (Number.isNaN(data.getTime())) return false; // data ilegível: não penaliza por erro de formato
+  const idadeHoras = (Date.now() - data.getTime()) / (60 * 60 * 1000);
+  return idadeHoras > LIMITE_IDADE_HORAS;
+}
+
 /** Busca as fontes ativas cadastradas em `fontes_monitoradas` */
 async function buscarFontesAtivas(): Promise<FonteMonitorada[]> {
   const { data, error } = await supabase.from("fontes_monitoradas").select("*").eq("ativa", true);
@@ -685,13 +711,32 @@ export async function executarCicloDeColeta(): Promise<Array<ItemBruto & { hash:
   const todosItens = resultadosPorFonte.flat();
 
   const inéditos: Array<ItemBruto & { hash: string }> = [];
+  let descartadosPorIdade = 0;
   for (const item of todosItens) {
     const { inedito, hash } = await ehInedito(item.url);
-    if (inedito) {
-      inéditos.push({ ...item, hash });
+    if (!inedito) continue;
+
+    // Trava de Atualidade: item inédito, mas datado como velho demais pela
+    // própria fonte — descarta e já fecha a Trava de Silêncio pra essa URL
+    // (nunca vai ficar "atual", não faz sentido reavaliar nos próximos ciclos).
+    if (estaDesatualizado(item.publicadoEm)) {
+      descartadosPorIdade++;
+      await log("info", "collector", "Item descartado por desatualizado (Trava de Atualidade)", {
+        url: item.url,
+        fonteNome: item.fonteNome,
+        publicadoEm: item.publicadoEm,
+      });
+      await marcarComoProcessada(item.fonteId, item.url, hash);
+      continue;
     }
+
+    inéditos.push({ ...item, hash });
   }
 
-  await log("info", "collector", `Ciclo de coleta concluído: ${todosItens.length} itens vistos, ${inéditos.length} inéditos`);
+  await log(
+    "info",
+    "collector",
+    `Ciclo de coleta concluído: ${todosItens.length} itens vistos, ${inéditos.length} inéditos, ${descartadosPorIdade} descartado(s) por desatualizado`
+  );
   return inéditos;
 }

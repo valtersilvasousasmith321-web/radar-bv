@@ -13,6 +13,17 @@ import { tentarAdquirirTrava, liberarTrava } from "./vigia.js";
 import { notificarNovaNoticia } from "./pushNotificacoes.js";
 import type { ResultadoPipeline } from "./ai/pipeline.js";
 
+/**
+ * Converte a data que a fonte informou (formatos variados de RSS/HTML, nem
+ * sempre válidos) pra ISO 8601, ou null se vier ausente/ilegível. Nunca
+ * lança — uma data quebrada não pode derrubar a publicação da notícia.
+ */
+function normalizarDataFonte(bruta: string | null | undefined): string | null {
+  if (!bruta) return null;
+  const data = new Date(bruta);
+  return Number.isNaN(data.getTime()) ? null : data.toISOString();
+}
+
 function gerarSlug(titulo: string): string {
   const base = titulo
     .toLowerCase()
@@ -183,6 +194,7 @@ export async function agendarPublicacao(resultado: ResultadoPipeline, fonteId: s
       fonte_id: fonteId,
       fonte_url_original: resultado.fonteUrl,
       fonte_credito: resultado.fonteCreditoPublico,
+      fonte_publicado_em: normalizarDataFonte(resultado.fontePublicadoEm),
       fontes_cruzadas: resultado.fontesCruzadas?.map((f) => ({ nome: f.nome, url: f.url })) ?? null,
       origem_ia: origemIA,
       status: aprovadoParaPublicar ? "agendado" : "rascunho",
