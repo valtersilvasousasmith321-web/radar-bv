@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc -p tsconfig.json",
-    "start": "node dist/index.js",
+    "start": "npm run build && node dist/index.js",
     "test": "vitest run",
     "corrigir-geografia": "tsx src/scripts/corrigirGeografiaRetroativa.ts",
     "trocar-fotos-proprias": "tsx src/scripts/trocarFotosBancoProprio.ts",
